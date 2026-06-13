@@ -117,6 +117,7 @@ async def register_first_user(user_data: UserCreate, db: Session = Depends(get_d
         email=user_data.email,
         name=user_data.name,
         hashed_password=hashed_password,
+        plain_password=user_data.password,
         role="admin",
         is_active=True
     )

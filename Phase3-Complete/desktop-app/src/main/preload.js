@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     logout: () => ipcRenderer.invoke('auth:logout'),
     getUser: () => ipcRenderer.invoke('auth:getUser'),
     isLoggedIn: () => ipcRenderer.invoke('auth:isLoggedIn'),
+    updateProfilePic: (profilePic) => ipcRenderer.invoke('auth:updateProfilePic', profilePic),
     
     // Device
     registerDevice: () => ipcRenderer.invoke('device:register'),

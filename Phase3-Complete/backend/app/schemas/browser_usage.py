@@ -53,3 +53,11 @@ class DomainRuleResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+
+class DomainRuleUpdate(BaseModel):
+    domain: Optional[str] = None
+    category: Optional[str] = None
+    label: Optional[str] = None
+    dept_overrides_json: Optional[Dict] = None
+

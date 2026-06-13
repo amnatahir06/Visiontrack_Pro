@@ -25,6 +25,39 @@ def classify_app_productivity(app_name: str) -> str:
     """Classify an app as productive/unproductive/neutral based on its name."""
     name = app_name.lower()
 
+    # Intercept YouTube/Video content in browser window titles
+    if 'youtube' in name or 'youtu.be' in name:
+        productive_keywords = [
+            'tutorial', 'course', 'lecture', 'lesson', 'learn', 'learning', 'how to', 'how-to',
+            'programming', 'coding', 'python', 'javascript', 'java', 'react', 'angular',
+            'vue', 'node', 'django', 'flask', 'sql', 'database', 'algorithm', 'data structure',
+            'machine learning', 'deep learning', 'ai ', 'artificial intelligence',
+            'problem solving', 'solution', 'debug', 'fix', 'fixing', 'error', 'crash course',
+            'full stack', 'backend', 'frontend', 'api', 'docker', 'kubernetes',
+            'explained', 'guide', 'introduction to', 'getting started', 'for beginners',
+            'project', 'build', 'develop', 'implement', 'engineering', 'developer',
+            'azure', 'devops', 'bug', 'bugs', 'jira', 'confluence', 'github', 'gitlab',
+            'setup', 'install', 'installation', 'solve', 'solving', 'resolved',
+            'work', 'office', 'documentation', 'doc', 'docs', 'manual', 'reference',
+            'architecture', 'system design', 'rest api', 'graphql', 'web', 'deployment'
+        ]
+        unproductive_keywords = [
+            'song', 'music', 'movie', 'trailer', 'vlog', 'comedy', 'funny', 'prank',
+            'gaming', 'gameplay', 'reaction', 'highlights', 'shorts', 'challenge',
+            'entertainment', 'drama', 'romantic', 'horror', 'anime', 'cartoon',
+            'show', 'episode', 'series', 'clip', 'tiktok', 'dance', 'singer', 'concert',
+            'review', 'unboxing', 'parody', 'skit', 'podcast', 'game', 'stream',
+            'pubg', 'gta', 'minecraft', 'call of duty', 'cod', 'fifa', 'fortnite',
+            'reel', 'reels', 'shorts'
+        ]
+        for kw in productive_keywords:
+            if kw in name:
+                return 'productive'
+        for kw in unproductive_keywords:
+            if kw in name:
+                return 'unproductive'
+        return 'neutral'
+
     # Browser apps get 'neutral' here; their real productivity comes from BrowserUsage
     browser_patterns = ['chrome', 'firefox', 'edge', 'safari', 'opera', 'brave', 'internet explorer']
     if any(b in name for b in browser_patterns):
@@ -156,17 +189,25 @@ async def get_my_summary(
         else:
             neutral_sec += duration or 0
     
-    # Get top apps
-    top_apps = db.query(
+    # Get all apps raw
+    apps_raw = db.query(
         AppUsage.app_name,
-        func.sum(AppUsage.duration_sec).label('total')
+        AppUsage.duration_sec
     ).filter(
         AppUsage.user_id == current_user.id,
         AppUsage.start_ts >= start_dt,
         AppUsage.end_ts <= end_dt
-    ).group_by(AppUsage.app_name).order_by(
-        func.sum(AppUsage.duration_sec).desc()
-    ).limit(10).all()
+    ).all()
+
+    aggregated_apps = {}
+    for app_name, duration_sec in apps_raw:
+        aggregated_apps[app_name] = aggregated_apps.get(app_name, 0) + (duration_sec or 0)
+
+    top_apps = sorted(
+        [{"app_name": name, "duration_sec": dur} for name, dur in aggregated_apps.items()],
+        key=lambda x: x["duration_sec"],
+        reverse=True
+    )[:10]
     
     # Get top domains
     top_domains = db.query(
@@ -195,10 +236,7 @@ async def get_my_summary(
         "productive_sec": productive_sec,
         "unproductive_sec": unproductive_sec,
         "neutral_sec": neutral_sec,
-        "top_apps": [
-            {"app_name": app, "duration_sec": dur}
-            for app, dur in top_apps
-        ],
+        "top_apps": top_apps,
         "top_domains": [
             {"domain": d, "category": c, "label": l, "duration_sec": dur}
             for d, c, l, dur in top_domains

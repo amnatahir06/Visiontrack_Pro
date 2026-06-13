@@ -132,11 +132,11 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
     }
 });
 
-// Listen for tab URL changes
+// Listen for tab URL or title changes
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (!isTracking) return;
     
-    if (changeInfo.url) {
+    if (changeInfo.url || changeInfo.title) {
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
             if (tabs[0] && tabs[0].id === tabId) {
                 startTracking(tab);
@@ -170,11 +170,13 @@ setInterval(() => {
         if (currentTabInfo) {
             const domain = currentTabInfo.domain;
             const browser = currentTabInfo.browser;
+            const title = currentTabInfo.title;
             finalizeCurrentTab();
             currentTabInfo = {
                 domain: domain,
                 browser: browser,
                 startTime: new Date(),
+                title: title || '',
             };
         }
         sendToAgent();

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useAuthStore } from '../stores/authStore';
 
 function Settings() {
+  const { user, updateUser } = useAuthStore();
   const [trackingStatus, setTrackingStatus] = useState(null);
   const [settings, setSettings] = useState({
     theme: 'dark',
@@ -10,6 +12,59 @@ function Settings() {
     storeWindowTitle: false,
     syncInterval: 60
   });
+
+  const handleProfilePicChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 100 * 1024 * 1024) {
+      alert("Image size should be less than 100MB");
+      return;
+    }
+
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = async () => {
+      // Free up memory immediately after load
+      URL.revokeObjectURL(objectUrl);
+      try {
+        const targetSize = 250; // High resolution avatar
+        const canvas = document.createElement('canvas');
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Crop to square
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, targetSize, targetSize);
+        
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+        
+        const result = await window.electronAPI.updateProfilePic(compressedBase64);
+        if (result.success) {
+          updateUser(result.user);
+          alert("Profile picture updated successfully!");
+        } else {
+          alert("Upload failed: " + (result.error || "Unknown server error"));
+        }
+      } catch (err) {
+        console.error("Profile picture processing/upload error:", err);
+        alert("Profile picture upload failed: " + err.message);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      alert("Failed to load selected image. Please check if it's a valid image file.");
+    };
+
+    img.src = objectUrl;
+  };
 
   useEffect(() => {
     loadSettings();
@@ -71,6 +126,36 @@ function Settings() {
         <p className="text-white/40 mt-1">Configure your activity tracking preferences</p>
       </div>
 
+      {/* Profile Picture Card */}
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold text-white mb-4">Profile Picture</h3>
+        <div className="flex items-center gap-6">
+          {user?.profile_pic ? (
+            <img
+              src={user.profile_pic}
+              alt={user.name}
+              className="w-24 h-24 rounded-full object-cover border border-white/20"
+            />
+          ) : (
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-bold text-3xl">
+              {user?.name?.charAt(0) || 'U'}
+            </div>
+          )}
+          <div className="space-y-2">
+            <label className="inline-block px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg cursor-pointer transition-colors">
+              Upload New Photo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleProfilePicChange}
+                className="hidden"
+              />
+            </label>
+            <p className="text-xs text-white/40">JPG, PNG or GIF. Max size 100MB.</p>
+          </div>
+        </div>
+      </div>
+
 
       {/* Theme Settings */}
       <div className="card p-6">
@@ -83,8 +168,8 @@ function Settings() {
               onChange={(e) => handleSettingChange('theme', e.target.value)}
               className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-primary-500"
             >
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
+              <option value="dark" style={{ color: '#000000', backgroundColor: '#ffffff' }}>Dark 🌙</option>
+              <option value="light" style={{ color: '#000000', backgroundColor: '#ffffff' }}>Light ☀️</option>
             </select>
           </div>
         </div>

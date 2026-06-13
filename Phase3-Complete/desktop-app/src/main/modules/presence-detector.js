@@ -29,6 +29,14 @@ class PresenceDetector {
         this.finalizePresence();
     }
 
+    pause() {
+        this.stop();
+    }
+
+    resume() {
+        this.start();
+    }
+
     async check() {
         if (!this.isRunning) return;
 

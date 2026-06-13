@@ -5,7 +5,8 @@ function DomainRules() {
   const [rules, setRules] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [newRule, setNewRule] = useState({
+  const [editingRule, setEditingRule] = useState(null);
+  const [formData, setFormData] = useState({
     domain: '',
     category: '',
     label: 'neutral'
@@ -26,15 +27,36 @@ function DomainRules() {
     }
   };
 
-  const handleCreate = async (e) => {
+  const handleAddClick = () => {
+    setEditingRule(null);
+    setFormData({ domain: '', category: '', label: 'neutral' });
+    setShowModal(true);
+  };
+
+  const handleEdit = (rule) => {
+    setEditingRule(rule);
+    setFormData({
+      domain: rule.domain,
+      category: rule.category,
+      label: rule.label
+    });
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/manager/domain-rules', newRule);
+      if (editingRule) {
+        await api.put(`/manager/domain-rules/${editingRule.id}`, formData);
+      } else {
+        await api.post('/manager/domain-rules', formData);
+      }
       setShowModal(false);
-      setNewRule({ domain: '', category: '', label: 'neutral' });
+      setEditingRule(null);
+      setFormData({ domain: '', category: '', label: 'neutral' });
       loadRules();
     } catch (error) {
-      alert(error.response?.data?.detail || 'Failed to create rule');
+      alert(error.response?.data?.detail || 'Failed to save rule');
     }
   };
 
@@ -76,7 +98,7 @@ function DomainRules() {
           <p className="text-slate-500 mt-1">Classify websites as productive or unproductive</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={handleAddClick}
           className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors"
         >
           + Add Rule
@@ -125,7 +147,13 @@ function DomainRules() {
                       {rule.label}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-6 py-4 whitespace-nowrap space-x-3">
+                    <button
+                      onClick={() => handleEdit(rule)}
+                      className="text-primary-600 hover:text-primary-700 text-sm font-medium"
+                    >
+                      Edit
+                    </button>
                     <button
                       onClick={() => handleDelete(rule.id)}
                       className="text-rose-600 hover:text-rose-700 text-sm font-medium"
@@ -146,18 +174,20 @@ function DomainRules() {
         </div>
       </div>
 
-      {/* Add Rule Modal */}
+      {/* Rule Modal (Add / Edit) */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4 animate-fade-in">
-            <h2 className="text-xl font-bold text-slate-800 mb-6">Add Domain Rule</h2>
-            <form onSubmit={handleCreate} className="space-y-4">
+            <h2 className="text-xl font-bold text-slate-800 mb-6">
+              {editingRule ? 'Edit Domain Rule' : 'Add Domain Rule'}
+            </h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Domain</label>
                 <input
                   type="text"
-                  value={newRule.domain}
-                  onChange={(e) => setNewRule({ ...newRule, domain: e.target.value })}
+                  value={formData.domain}
+                  onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   placeholder="e.g., example.com"
                   required
@@ -167,8 +197,8 @@ function DomainRules() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
                 <input
                   type="text"
-                  value={newRule.category}
-                  onChange={(e) => setNewRule({ ...newRule, category: e.target.value })}
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   placeholder="e.g., Social Media, Development"
                   required
@@ -177,8 +207,8 @@ function DomainRules() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Label</label>
                 <select
-                  value={newRule.label}
-                  onChange={(e) => setNewRule({ ...newRule, label: e.target.value })}
+                  value={formData.label}
+                  onChange={(e) => setFormData({ ...formData, label: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   <option value="productive">Productive</option>
@@ -198,7 +228,7 @@ function DomainRules() {
                   type="submit"
                   className="flex-1 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                 >
-                  Add Rule
+                  {editingRule ? 'Save Changes' : 'Add Rule'}
                 </button>
               </div>
             </form>

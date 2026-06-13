@@ -48,5 +48,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  clearError: () => set({ error: null })
+  clearError: () => set({ error: null }),
+  updateUser: (updatedUser) => set({ user: updatedUser })
 }));

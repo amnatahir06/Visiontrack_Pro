@@ -20,9 +20,12 @@ class UserCreate(UserBase):
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    employee_id: Optional[str] = None
     dept_id: Optional[int] = None
     role: Optional[str] = None
     status: Optional[str] = None
+    password: Optional[str] = None
 
 
 class UserResponse(UserBase):
@@ -33,9 +36,15 @@ class UserResponse(UserBase):
     is_active: bool
     created_at: datetime
     last_login: Optional[datetime] = None
+    plain_password: Optional[str] = None
+    profile_pic: Optional[str] = None
     
     class Config:
         from_attributes = True
+
+
+class ProfilePicUpdate(BaseModel):
+    profile_pic: str
 
 
 class UserLogin(BaseModel):

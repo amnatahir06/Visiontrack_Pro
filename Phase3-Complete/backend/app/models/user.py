@@ -1,7 +1,7 @@
 """
 User Model
 """
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Enum
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Enum, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -33,6 +33,8 @@ class User(Base):
     employee_id = Column(String(100), index=True)
     name = Column(String(255), nullable=False)
     hashed_password = Column(String(255), nullable=False)
+    plain_password = Column(String(255), nullable=True)
+    profile_pic = Column(Text, nullable=True)
     
     # Role and status
     role = Column(String(50), default=UserRole.EMPLOYEE.value)

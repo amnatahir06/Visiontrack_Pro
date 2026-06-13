@@ -35,11 +35,13 @@ function EmployeeDetail() {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes === 0 && seconds > 0) return `${seconds}s`;
     return `${minutes}m`;
   };
 
   const productivityData = summary ? [
     { name: 'Productive', value: summary.productive_sec || 0, color: '#10b981' },
+    { name: 'Neutral', value: summary.neutral_sec || 0, color: '#6366f1' },
     { name: 'Unproductive', value: summary.unproductive_sec || 0, color: '#f43f5e' },
   ].filter(d => d.value > 0) : [];
 
@@ -219,26 +221,41 @@ function EmployeeDetail() {
         <h3 className="text-lg font-semibold text-slate-800 mb-4">Timeline</h3>
         {timeline?.blocks?.length > 0 ? (
           <div className="space-y-2">
-            {timeline.blocks.slice(0, 20).map((block, index) => (
+            {timeline.blocks.map((block, index) => (
               <div
                 key={index}
-                className={`flex items-center gap-4 p-3 rounded-lg ${
-                  block.type === 'present' ? 'bg-emerald-50' :
-                  block.type === 'absent' ? 'bg-rose-50' :
-                  block.type === 'idle' ? 'bg-amber-50' :
-                  'bg-slate-50'
+                className={`flex items-center gap-4 p-3 rounded-lg border ${
+                  block.type === 'present' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' :
+                  block.type === 'absent' ? 'bg-rose-50 border-rose-100 text-rose-800' :
+                  block.type === 'idle' ? 'bg-amber-50 border-amber-100 text-amber-800' :
+                  block.type === 'app_usage' ? 'bg-blue-50 border-blue-100 text-blue-800' :
+                  'bg-slate-50 border-slate-100 text-slate-800'
                 }`}
               >
-                <span className="text-lg">
+                <span className="text-lg shrink-0">
                   {block.type === 'present' ? '👤' :
                    block.type === 'absent' ? '🚫' :
-                   block.type === 'idle' ? '💤' : '📷'}
+                   block.type === 'idle' ? '💤' :
+                   block.type === 'app_usage' ? '💻' : '📷'}
                 </span>
-                <span className="flex-1 capitalize font-medium text-slate-700">{block.type}</span>
-                <span className="text-sm text-slate-500">
-                  {new Date(block.start_ts).toLocaleTimeString()} - {new Date(block.end_ts).toLocaleTimeString()}
-                </span>
-                <span className="text-sm font-medium text-slate-600">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-semibold shrink-0">
+                      {block.type === 'app_usage' ? 'Active' :
+                       block.type === 'camera_off' ? 'Camera Off' :
+                       block.type.charAt(0).toUpperCase() + block.type.slice(1)}
+                    </span>
+                    {block.details?.app_name && (
+                      <span className="text-sm opacity-80 break-all" title={block.details.app_name}>
+                        • {block.details.app_name}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs opacity-60 mt-0.5">
+                    {new Date(block.start_ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })} - {new Date(block.end_ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                  </p>
+                </div>
+                <span className="text-sm font-medium shrink-0 ml-auto text-slate-600">
                   {formatTime(block.duration_sec)}
                 </span>
               </div>

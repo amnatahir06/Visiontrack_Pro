@@ -27,6 +27,7 @@ function Weekly() {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes === 0 && seconds > 0) return `${seconds}s`;
     return `${minutes}m`;
   };
 

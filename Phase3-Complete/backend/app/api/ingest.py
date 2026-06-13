@@ -71,38 +71,47 @@ def classify_domain(db: Session, org_id: int, domain: str, dept_id: int = None, 
     # Title-based classification for sites where content type matters (e.g. YouTube)
     # These sites are neutral by default unless the title signals productivity
     title_classified_domains = ['youtube.com', 'youtu.be']
-    if any(d in domain for d in title_classified_domains) and title:
-        title_lower = title.lower()
-        # Keywords that indicate a tutorial/learning/problem-solving video
-        productive_title_keywords = [
-            'tutorial', 'course', 'lecture', 'lesson', 'learn', 'how to', 'how-to',
-            'programming', 'coding', 'python', 'javascript', 'java', 'react', 'angular',
-            'vue', 'node', 'django', 'flask', 'sql', 'database', 'algorithm', 'data structure',
-            'machine learning', 'deep learning', 'ai ', 'artificial intelligence',
-            'problem solving', 'solution', 'debug', 'fix', 'error', 'crash course',
-            'full stack', 'backend', 'frontend', 'api', 'docker', 'kubernetes',
-            'explained', 'guide', 'introduction to', 'getting started', 'for beginners',
-            'project', 'build', 'develop', 'implement',
-        ]
-        # Keywords that indicate entertainment
-        unproductive_title_keywords = [
-            'song', 'music', 'movie', 'trailer', 'vlog', 'comedy', 'funny', 'prank',
-            'gaming', 'gameplay', 'reaction', 'highlights', 'shorts', 'challenge',
-            'entertainment', 'drama', 'romantic', 'horror', 'anime', 'cartoon',
-        ]
-        for kw in productive_title_keywords:
-            if kw in title_lower:
-                return "Learning/Development", "productive"
-        for kw in unproductive_title_keywords:
-            if kw in title_lower:
-                return "Entertainment", "unproductive"
-        # No strong signal — mark neutral (not penalize for ambiguous titles)
+    if any(d in domain for d in title_classified_domains):
+        if title:
+            title_lower = title.lower()
+            # Keywords that indicate a tutorial/learning/problem-solving video
+            productive_title_keywords = [
+                'tutorial', 'course', 'lecture', 'lesson', 'learn', 'learning', 'how to', 'how-to',
+                'programming', 'coding', 'python', 'javascript', 'java', 'react', 'angular',
+                'vue', 'node', 'django', 'flask', 'sql', 'database', 'algorithm', 'data structure',
+                'machine learning', 'deep learning', 'ai ', 'artificial intelligence',
+                'problem solving', 'solution', 'debug', 'fix', 'fixing', 'error', 'crash course',
+                'full stack', 'backend', 'frontend', 'api', 'docker', 'kubernetes',
+                'explained', 'guide', 'introduction to', 'getting started', 'for beginners',
+                'project', 'build', 'develop', 'implement', 'engineering', 'developer',
+                'azure', 'devops', 'bug', 'bugs', 'jira', 'confluence', 'github', 'gitlab',
+                'setup', 'install', 'installation', 'solve', 'solving', 'resolved',
+                'work', 'office', 'documentation', 'doc', 'docs', 'manual', 'reference',
+                'architecture', 'system design', 'rest api', 'graphql', 'web', 'deployment'
+            ]
+            # Keywords that indicate entertainment
+            unproductive_title_keywords = [
+                'song', 'music', 'movie', 'trailer', 'vlog', 'comedy', 'funny', 'prank',
+                'gaming', 'gameplay', 'reaction', 'highlights', 'shorts', 'challenge',
+                'entertainment', 'drama', 'romantic', 'horror', 'anime', 'cartoon',
+                'show', 'episode', 'series', 'clip', 'tiktok', 'dance', 'singer', 'concert',
+                'review', 'unboxing', 'parody', 'skit', 'podcast', 'game', 'stream',
+                'pubg', 'gta', 'minecraft', 'call of duty', 'cod', 'fifa', 'fortnite',
+                'reel', 'reels', 'shorts'
+            ]
+            for kw in productive_title_keywords:
+                if kw in title_lower:
+                    return "Learning/Development", "productive"
+            for kw in unproductive_title_keywords:
+                if kw in title_lower:
+                    return "Entertainment", "unproductive"
+        # No strong signal or missing title — mark neutral (not penalize for ambiguous titles)
         return "Video", "neutral"
 
     # Default classification based on common patterns
     unproductive_domains = [
         'facebook.com', 'twitter.com', 'instagram.com', 'tiktok.com',
-        'netflix.com', 'youtube.com', 'reddit.com', 'twitch.tv'
+        'netflix.com', 'reddit.com', 'twitch.tv'
     ]
     productive_domains = [
         'github.com', 'gitlab.com', 'stackoverflow.com', 'docs.google.com',

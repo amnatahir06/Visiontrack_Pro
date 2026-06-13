@@ -111,6 +111,32 @@ function createTray() {
     });
 }
 
+function formatTime12h(timeStr) {
+    if (!timeStr) return '';
+    const [hoursStr, minutesStr] = timeStr.split(':');
+    let hours = parseInt(hoursStr, 10);
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    return `${hours.toString().padStart(2, '0')}:${minutesStr} ${ampm}`;
+}
+
+function isCurrentlyOnBreak() {
+    const breakStart = store.get('breakStartTime');
+    const breakEnd = store.get('breakEndTime');
+    if (!breakStart || !breakEnd) return false;
+
+    const now = new Date();
+    const currentStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+    if (breakStart <= breakEnd) {
+        return (currentStr >= breakStart && currentStr < breakEnd);
+    } else {
+        // Over midnight case
+        return (currentStr >= breakStart || currentStr < breakEnd);
+    }
+}
+
 function initializeTracking() {
     // Initialize local storage
     localStorage = new LocalStorage();
@@ -137,11 +163,17 @@ function initializeTracking() {
         dataSync = new DataSync(localStorage, authToken);
         dataSync.start();
         
-        // Only start tracking when the employee is logged in
-        activityTracker.start();
-        presenceDetector.start();
-        idleDetector.start();
-        browserAgent.start();
+        // Update break state
+        const onBreak = isCurrentlyOnBreak();
+        store.set('isOnBreak', onBreak);
+        
+        // Only start tracking when the employee is logged in and not on break
+        if (!onBreak) {
+            activityTracker.start();
+            presenceDetector.start();
+            idleDetector.start();
+            browserAgent.start();
+        }
     }
 
     // Automatic Break Checker
@@ -175,7 +207,7 @@ function initializeTracking() {
             // Insert dummy record for the timeline to show Breaktime
             localStorage.saveAppUsage({
                 app_name: 'Break Time',
-                window_title: 'Break',
+                window_title: `Break Time Started at ${formatTime12h(breakStart)} and will end at ${formatTime12h(breakEnd)}`,
                 start_ts: new Date(now.getTime() - 60000).toISOString(),
                 end_ts: now.toISOString(),
                 duration_sec: 60
@@ -211,11 +243,15 @@ function setupIPC() {
             dataSync = new DataSync(localStorage, access_token);
             dataSync.start();
             
-            // Start trackers upon login
-            if (activityTracker) activityTracker.start();
-            if (presenceDetector) presenceDetector.start();
-            if (idleDetector) idleDetector.start();
-            if (browserAgent) browserAgent.start();
+            // Start trackers upon login if not on break
+            const onBreak = isCurrentlyOnBreak();
+            store.set('isOnBreak', onBreak);
+            if (!onBreak) {
+                if (activityTracker) activityTracker.start();
+                if (presenceDetector) presenceDetector.start();
+                if (idleDetector) idleDetector.start();
+                if (browserAgent) browserAgent.start();
+            }
             
             return { success: true, user };
         } catch (error) {
@@ -245,6 +281,24 @@ function setupIPC() {
 
     ipcMain.handle('auth:isLoggedIn', () => {
         return !!store.get('authToken');
+    });
+
+    ipcMain.handle('auth:updateProfilePic', async (event, profilePic) => {
+        const axios = require('axios');
+        try {
+            const response = await axios.put(
+                'http://127.0.0.1:8000/api/v1/users/me/profile-pic',
+                { profile_pic: profilePic },
+                {
+                    headers: { Authorization: `Bearer ${store.get('authToken')}` }
+                }
+            );
+            const updatedUser = response.data;
+            store.set('user', updatedUser);
+            return { success: true, user: updatedUser };
+        } catch (error) {
+            return { success: false, error: error.response?.data?.detail || 'Failed to update profile picture' };
+        }
     });
 
     // Device registration
@@ -296,6 +350,9 @@ function setupIPC() {
     });
 
     ipcMain.handle('tracking:resume', () => {
+        if (isCurrentlyOnBreak()) {
+            return { success: true, message: 'Cannot resume tracking during break hours' };
+        }
         if (activityTracker) activityTracker.resume();
         if (idleDetector) idleDetector.resume();
         return { success: true };

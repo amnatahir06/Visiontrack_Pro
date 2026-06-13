@@ -49,9 +49,17 @@ function Layout() {
         {/* User section */}
         <div className="p-4 border-t border-white/10">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-bold">
-              {user?.name?.charAt(0) || 'U'}
-            </div>
+            {user?.profile_pic ? (
+              <img
+                src={user.profile_pic}
+                alt={user.name}
+                className="w-10 h-10 rounded-full object-cover border border-white/20"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-bold">
+                {user?.name?.charAt(0) || 'U'}
+              </div>
+            )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white truncate">{user?.name}</p>
               <p className="text-xs text-white/40 truncate">{user?.email}</p>

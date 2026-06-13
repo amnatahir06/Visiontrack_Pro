@@ -7,7 +7,7 @@ from typing import List
 from app.core.database import get_db
 from app.core.security import get_current_user, get_current_manager, get_password_hash
 from app.models.user import User
-from app.schemas.user import UserResponse, UserCreate, UserUpdate
+from app.schemas.user import UserResponse, UserCreate, UserUpdate, ProfilePicUpdate
 
 router = APIRouter()
 
@@ -54,6 +54,7 @@ async def create_user(
         employee_id=user_data.employee_id,
         dept_id=user_data.dept_id,
         hashed_password=hashed_password,
+        plain_password=user_data.password,
         role=user_data.role,
         is_active=True
     )
@@ -103,6 +104,21 @@ async def update_user(
         raise HTTPException(status_code=404, detail="User not found")
     
     update_data = user_data.model_dump(exclude_unset=True)
+    
+    if "email" in update_data and update_data["email"] != user.email:
+        existing = db.query(User).filter(User.email == update_data["email"]).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already registered"
+            )
+
+    if "password" in update_data:
+        new_password = update_data.pop("password")
+        if new_password:
+            user.hashed_password = get_password_hash(new_password)
+            user.plain_password = new_password
+            
     for field, value in update_data.items():
         setattr(user, field, value)
     
@@ -134,3 +150,18 @@ async def delete_user(
     db.commit()
     
     return {"message": "User deactivated"}
+
+
+@router.put("/me/profile-pic", response_model=UserResponse)
+async def update_my_profile_pic(
+    data: ProfilePicUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Update profile picture for current user
+    """
+    current_user.profile_pic = data.profile_pic
+    db.commit()
+    db.refresh(current_user)
+    return UserResponse.model_validate(current_user)

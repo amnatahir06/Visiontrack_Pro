@@ -34,6 +34,7 @@ function Timeline() {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes === 0 && seconds > 0) return `${seconds}s`;
     return `${minutes}m`;
   };
 
@@ -118,19 +119,21 @@ function Timeline() {
                   animationDelay: `${index * 0.05}s`
                 }}
               >
-                <span className="text-2xl">{getBlockIcon(block.type)}</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{getBlockLabel(block.type)}</span>
+                <span className="text-2xl shrink-0">{getBlockIcon(block.type)}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-medium shrink-0">{getBlockLabel(block.type)}</span>
                     {block.details?.app_name && (
-                      <span className="text-sm opacity-70">• {block.details.app_name}</span>
+                      <span className="text-sm opacity-70 break-all text-white/80" title={block.details.app_name}>
+                        • {block.details.app_name}
+                      </span>
                     )}
                   </div>
                   <p className="text-sm opacity-60 mt-1">
                     {formatTime(block.start_ts)} - {formatTime(block.end_ts)}
                   </p>
                 </div>
-                <span className="text-sm font-medium">
+                <span className="text-sm font-medium shrink-0 ml-auto">
                   {formatDuration(block.duration_sec)}
                 </span>
               </div>

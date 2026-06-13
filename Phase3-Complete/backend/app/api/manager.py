@@ -14,6 +14,7 @@ from app.models.presence import PresenceInterval
 from app.models.browser_usage import BrowserUsage, DomainRule
 from app.schemas.user import UserResponse
 from app.schemas.browser_usage import DomainRuleCreate, DomainRuleResponse
+from app.api.reports import classify_app_productivity
 
 router = APIRouter()
 
@@ -97,8 +98,30 @@ async def get_employee_summary(
         elif state == "camera_off":
             camera_off_sec = duration or 0
     
-    # Productivity
-    productivity = db.query(
+    # Productivity (App usage + Browser usage)
+    app_productivity = db.query(
+        AppUsage.app_name,
+        func.sum(AppUsage.duration_sec).label('total')
+    ).filter(
+        AppUsage.user_id == employee_id,
+        AppUsage.start_ts >= start_dt,
+        AppUsage.end_ts <= end_dt
+    ).group_by(AppUsage.app_name).all()
+
+    productive_sec = 0
+    unproductive_sec = 0
+    neutral_sec = 0
+    for app_name, duration in app_productivity:
+        label = classify_app_productivity(app_name)
+        dur = duration or 0
+        if label == 'productive':
+            productive_sec += dur
+        elif label == 'unproductive':
+            unproductive_sec += dur
+        else:
+            neutral_sec += dur
+
+    browser_productivity = db.query(
         BrowserUsage.label,
         func.sum(BrowserUsage.duration_sec)
     ).filter(
@@ -106,26 +129,34 @@ async def get_employee_summary(
         BrowserUsage.start_ts >= start_dt,
         BrowserUsage.end_ts <= end_dt
     ).group_by(BrowserUsage.label).all()
-    
-    productive_sec = 0
-    unproductive_sec = 0
-    for label, duration in productivity:
+
+    for label, duration in browser_productivity:
         if label == "productive":
-            productive_sec = duration or 0
+            productive_sec += duration or 0
         elif label == "unproductive":
-            unproductive_sec = duration or 0
+            unproductive_sec += duration or 0
+        else:
+            neutral_sec += duration or 0
     
-    # Top apps
-    top_apps = db.query(
+    # Get all apps raw
+    apps_raw = db.query(
         AppUsage.app_name,
-        func.sum(AppUsage.duration_sec).label('total')
+        AppUsage.duration_sec
     ).filter(
         AppUsage.user_id == employee_id,
         AppUsage.start_ts >= start_dt,
         AppUsage.end_ts <= end_dt
-    ).group_by(AppUsage.app_name).order_by(
-        func.sum(AppUsage.duration_sec).desc()
-    ).limit(10).all()
+    ).all()
+
+    aggregated_apps = {}
+    for app_name, duration_sec in apps_raw:
+        aggregated_apps[app_name] = aggregated_apps.get(app_name, 0) + (duration_sec or 0)
+
+    top_apps = sorted(
+        [{"app_name": name, "duration_sec": dur} for name, dur in aggregated_apps.items()],
+        key=lambda x: x["duration_sec"],
+        reverse=True
+    )[:10]
     
     # Top domains
     top_domains = db.query(
@@ -150,7 +181,8 @@ async def get_employee_summary(
         "camera_off_sec": camera_off_sec,
         "productive_sec": productive_sec,
         "unproductive_sec": unproductive_sec,
-        "top_apps": [{"app_name": a, "duration_sec": d} for a, d in top_apps],
+        "neutral_sec": neutral_sec,
+        "top_apps": top_apps,
         "top_domains": [{"domain": d, "label": l, "duration_sec": dur} for d, l, dur in top_domains]
     }
 
@@ -209,6 +241,22 @@ async def get_employee_timeline(
             "start_ts": (i.start_ts + timedelta(hours=5)).isoformat(),
             "end_ts": (i.end_ts + timedelta(hours=5)).isoformat(),
             "duration_sec": i.duration_sec
+        })
+
+    # Get app usage
+    apps = db.query(AppUsage).filter(
+        AppUsage.user_id == employee_id,
+        AppUsage.start_ts >= start_dt,
+        AppUsage.end_ts <= end_dt
+    ).order_by(AppUsage.start_ts).all()
+
+    for a in apps:
+        blocks.append({
+            "type": "app_usage",
+            "start_ts": (a.start_ts + timedelta(hours=5)).isoformat(),
+            "end_ts": (a.end_ts + timedelta(hours=5)).isoformat(),
+            "duration_sec": a.duration_sec,
+            "details": {"app_name": a.app_name}
         })
     
     blocks.sort(key=lambda x: x["start_ts"])
