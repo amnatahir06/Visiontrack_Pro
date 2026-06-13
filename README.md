@@ -2,7 +2,7 @@
 
 ## 🎯 Project Overview
 
-A desktop-based productivity monitoring system for software houses that tracks employee work activity, idle time, webcam-based presence, and browser usage — **without taking screenshots or storing camera images/video**.
+A desktop-based productivity monitoring system for software houses that tracks employee work activity, idle time, webcam-based presence, and browser usage **without taking screenshots or storing camera images/video**.
 
 ### Key Features
 
@@ -249,7 +249,7 @@ Proprietary - All rights reserved.
 
 ## 👩‍💻 Developer
 
-**Amina** - Final Year Project
+**Amna Tahir** - Final Year Project
 
 ---
 
