@@ -244,6 +244,9 @@ Daily Summaries (pre-computed)
 ## 📝 License
 
 Proprietary - All rights reserved.
+Copyright (c) 2026 Amna Tahir
+
+Permission is not granted to copy, modify, distribute, or present this project as original work without explicit authorization.
 Unauthorized reproduction, redistribution, or presentation of this project as original work without proper attribution is prohibited.
 
 ---
@@ -262,7 +265,6 @@ Backend and application development
 Database integration
 Documentation, testing, and deployment
 Repository management and version control
-
 Academic Note
 This project was completed as part of an academic Final Year Project (FYP) group assignment. The repository reflects the documented development work and implementation history maintained throughout the project lifecycle.
 ---
