@@ -255,18 +255,16 @@ Unauthorized reproduction, redistribution, or presentation of this project as or
 ## Project Owner / Lead Developer
 
 **Amna Tahir** - Final Year Project
-
-Major Responsibilities
-Original project idea and conceptualization
-Requirement analysis and system planning
-Complete system architecture and design
-Core implementation and development
-Backend and application development
+Contributions
+Project idea and planning
+System architecture and design
+Core development and implementation
 Database integration
-Documentation, testing, and deployment
-Repository management and version control
+Documentation and testing
+Repository management
 Academic Note
-This project was completed as part of an academic Final Year Project (FYP) group assignment. The repository reflects the documented development work and implementation history maintained throughout the project lifecycle.
+Developed as an academic Final Year Project (FYP). Repository history reflects the project development timeline and implementation process.
+
 ---
 
 ## 🙏 Acknowledgments
