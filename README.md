@@ -244,13 +244,27 @@ Daily Summaries (pre-computed)
 ## 📝 License
 
 Proprietary - All rights reserved.
+Unauthorized reproduction, redistribution, or presentation of this project as original work without proper attribution is prohibited.
 
 ---
 
-## 👩‍💻 Developer
+## 👩‍💻 Project Contribution and Ownership 
+## Project Owner / Lead Developer
 
 **Amna Tahir** - Final Year Project
 
+Major Responsibilities
+Original project idea and conceptualization
+Requirement analysis and system planning
+Complete system architecture and design
+Core implementation and development
+Backend and application development
+Database integration
+Documentation, testing, and deployment
+Repository management and version control
+
+Academic Note
+This project was completed as part of an academic Final Year Project (FYP) group assignment. The repository reflects the documented development work and implementation history maintained throughout the project lifecycle.
 ---
 
 ## 🙏 Acknowledgments
